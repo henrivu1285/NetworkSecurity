@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ôn thi Network Security</title>
-<meta name="claude:search" content="Trang ôn thi trắc nghiệm Network Security bằng tiếng Việt: thi thử 60 câu trong 60 phút lấy ngẫu nhiên từ ngân hàng 515 câu, luyện theo chủ đề, ôn câu sai và tra cứu đáp án. Nền trắng đen với mảng màu xanh bạc hà. Còn gọi là quiz, mock exam, practice test.">
+<meta name="claude:search" content="Trang ôn thi trắc nghiệm Network Security bằng tiếng Việt: thi thử 60 câu trong 60 phút lấy ngẫu nhiên từ ngân hàng 627 câu, luyện theo chủ đề, ôn câu sai và tra cứu đáp án. Nền trắng đen với mảng màu xanh bạc hà. Còn gọi là quiz, mock exam, practice test.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f4f4f4);--mut:light-dark(#5a5a5a,#a6a6a6);--line:light-dark(#d9d9d9,#333);--mint:#b8f5d0;--soft:light-dark(#f3f3f3,#181818);--ok:light-dark(#d5f8e3,#12382a);--okl:light-dark(#0b7a43,#7fe5ab);--no:light-dark(#ffe1dc,#46201b);--nol:light-dark(#b3261e,#ff9c8f)}
@@ -25,7 +25,7 @@ input[type=radio],input[type=checkbox]{accent-color:light-dark(#0a0a0a,#b8f5d0);
 .hero h1{font-size:clamp(30px,4.4vw,46px);margin-bottom:14px}
 .hero .nums{display:flex;gap:32px}.hero .num{font-size:clamp(68px,11vw,128px);font-weight:700;letter-spacing:-.04em}
 .hero button{border-color:#0a0a0a;color:#0a0a0a}.hero button.p{background:#0a0a0a;color:#fff}
-.hero label{display:flex;gap:10px;margin:18px 0 0}.hero input{accent-color:#0a0a0a}
+.hero label{display:flex;gap:10px;margin:12px 0 0}.lv{margin-top:18px}.hero input{accent-color:#0a0a0a}
 .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;padding-block:40px}
 .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .bar{grid-column:2/4;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
@@ -62,7 +62,8 @@ const N=60, MIN=60, KEY='netsec-quiz-v1';
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId=Object.fromEntries(BANK.map(q=>[q.id,q]));
-let S={st:{},hist:[],run:null,fresh:true};
+const MIX={intern:[0,.6,.35,.05],mix:null},LV=['','Cơ bản','Trung bình','Nâng cao'];
+let S={st:{},hist:[],run:null,fresh:true,lv:'intern'};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(S.run&&S.run.items.some(x=>!byId[x.id]))S.run=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -82,6 +83,12 @@ function draw(pool,n,fresh){
   shuf(raw.map((r,i)=>i)).sort((a,b)=>(raw[b]%1)-(raw[a]%1)).forEach(i=>{if(left>0&&k[i]<g[i].length){k[i]++;left--}});
   return shuf(g.flatMap((a,i)=>a.slice(0,k[i])));
 }
+// Đề thi: mức Intern lấy khoảng 60% cơ bản, 35% trung bình, 5% nâng cao
+function paper(){
+  const m=MIX[S.lv];if(!m)return draw(BANK,N,S.fresh);
+  const n=[0,Math.round(N*m[1]),Math.round(N*m[2])];n[3]=N-n[1]-n[2];
+  return shuf([1,2,3].flatMap(l=>draw(BANK.filter(q=>q.l===l),n[l],S.fresh)));
+}
 function start(mode,qs){
   S.run={mode,i:0,t0:Date.now(),end:mode==='thi'?Date.now()+MIN*6e4:0,items:qs.map(q=>({id:q.id,ord:shuf(q.o.map((_,i)=>i)),sel:[],flag:false,shown:false}))};
   save();exam();scrollTo(0,0);
@@ -94,26 +101,29 @@ function home(){
   app.innerHTML=`<section class="hero"><div class="w"><div><h1>Ôn thi Network Security</h1>
 <div class="nums"><div><div class="num">${N}</div>câu hỏi</div><div><div class="num">${MIN}</div>phút</div></div></div>
 <div><p>Đề rút ngẫu nhiên từ ngân hàng ${BANK.length} câu, trải đều ${TOPICS.length} chủ đề. Câu nhiều đáp án ghi rõ số đáp án đúng, phải chọn đủ và đúng hết mới được điểm.</p>
+<div class="lv"><label><input type="radio" name="lv" id="lv1" value="intern" ${S.lv==='mix'?'':'checked'}><span><strong>Mức intern</strong>: chủ yếu câu cơ bản</span></label><label><input type="radio" name="lv" id="lv2" value="mix" ${S.lv==='mix'?'checked':''}><span><strong>Tổng hợp</strong>: nhiều câu khó hơn</span></label></div>
 <label><input type="checkbox" id="fresh" ${S.fresh?'checked':''}><span>Ưu tiên câu chưa làm</span></label>
 <div class="row" style="margin-top:20px"><button class="p" id="go">Bắt đầu thi thử</button>${r?`<button id="res">Làm tiếp bài ${r.mode==='thi'?'thi':'luyện'} dở</button>`:''}</div></div></div></section>
 <div class="w two"><section><h2>Tiến độ theo chủ đề</h2><p class="mut" style="margin:8px 0 12px">Đã làm ${seen}/${BANK.length} câu. Tích chủ đề muốn luyện.</p>
 <div>${TOPICS.map((t,i)=>{const a=BANK.filter(q=>q.t===i),d=a.filter(q=>q.id in S.st),ok=d.filter(q=>S.st[q.id]===1).length;
 return `<label class="top"><input type="checkbox" class="tp" id="tp${i}" value="${i}"><span>${esc(t)}</span><small class="mut">${d.length?`đúng ${ok}/${d.length}`:`${a.length} câu`}</small><span class="bar"><i style="width:${ok/a.length*100}%"></i></span></label>`}).join('')}</div></section>
 <section class="stack"><h2>Luyện tập</h2><p class="mut">Xem đáp án và giải thích ngay sau mỗi câu, không tính giờ.</p>
-<label>Số câu<select id="cnt"><option value="20">20 câu</option><option value="40">40 câu</option><option value="999">Tất cả câu của chủ đề đã chọn</option></select></label>
+<label>Mức độ<select id="plv"><option value="0">Mọi mức độ</option><option value="1">Cơ bản</option><option value="2">Trung bình</option><option value="3">Nâng cao</option></select></label>
+<label>Số câu<select id="cnt"><option value="20">20 câu</option><option value="40">40 câu</option><option value="999">Tất cả câu phù hợp</option></select></label>
 <div class="row"><button class="p" id="prac">Luyện chủ đề đã chọn</button></div>
 <div class="sec stack"><h2>Câu từng làm sai</h2><p>${w?`Bạn còn ${w} câu sai chưa làm lại đúng.`:'Chưa có câu sai nào.'}</p><button id="wrong" ${w?'':'disabled'}>Ôn lại câu sai</button></div>
 <div class="sec stack"><h2>Tra cứu ngân hàng</h2><button id="bank">Xem câu hỏi và đáp án</button></div>
 ${S.hist.length?`<div class="sec stack"><h2>Các lần thi</h2>${S.hist.slice(-6).reverse().map(h=>`<div class="row" style="justify-content:space-between"><span>${new Date(h.d).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><strong>${+h.s}/${+h.n} câu, ${mmss(+h.t)}</strong></div>`).join('')}<button id="clr">Xóa toàn bộ tiến độ</button></div>`:''}
 </section></div>`;
+  document.querySelectorAll('[name=lv]').forEach(e=>e.onchange=()=>{S.lv=e.value;save()});
   $('#fresh').onchange=e=>{S.fresh=e.target.checked;save()};
   const guard=f=>S.run?ask('Bỏ bài đang làm dở?','Bài làm dở sẽ không được chấm.','Bỏ và làm bài mới',f):f();
-  $('#go').onclick=()=>guard(()=>start('thi',draw(BANK,N,S.fresh)));
+  $('#go').onclick=()=>guard(()=>start('thi',paper()));
   if(r)$('#res').onclick=()=>{exam();scrollTo(0,0)};
-  $('#prac').onclick=()=>{const t=[...document.querySelectorAll('.tp:checked')].map(x=>+x.value),p=t.length?BANK.filter(q=>t.includes(q.t)):BANK,n=+$('#cnt').value;guard(()=>start('luyen',draw(p,n,S.fresh)))};
+  $('#prac').onclick=()=>{const t=[...document.querySelectorAll('.tp:checked')].map(x=>+x.value),l=+$('#plv').value,p=BANK.filter(q=>(!t.length||t.includes(q.t))&&(!l||q.l===l)),n=+$('#cnt').value;guard(()=>start('luyen',draw(p,n,S.fresh)))};
   $('#wrong').onclick=()=>guard(()=>start('luyen',shuf(wrongIds().map(i=>byId[i]))));
   $('#bank').onclick=()=>{bank();scrollTo(0,0)};
-  if($('#clr'))$('#clr').onclick=()=>ask('Xóa toàn bộ tiến độ?','Lịch sử thi và danh sách câu sai sẽ mất, không lấy lại được.','Xóa',()=>{S={st:{},hist:[],run:null,fresh:true};save();home()});
+  if($('#clr'))$('#clr').onclick=()=>ask('Xóa toàn bộ tiến độ?','Lịch sử thi và danh sách câu sai sẽ mất, không lấy lại được.','Xóa',()=>{S={st:{},hist:[],run:null,fresh:true,lv:S.lv};save();home()});
 }
 const opts=(x,show,dis,pre)=>{const q=byId[x.id],m=q.a.length>1;return x.ord.map((o,k)=>{const c=x.sel.includes(o),a=q.a.includes(o),cl=show?(a?'ok':c?'no':''):'';
   return `<label class="o ${cl}"><input type="${m?'checkbox':'radio'}" name="${pre}" id="${pre}${k}" value="${o}" ${c?'checked':''} ${dis?'disabled':''}><span>${esc(q.o[o])}</span>${show&&(a||c)?`<b>${a?(c?'Đúng':'Đáp án đúng'):'Bạn chọn sai'}</b>`:''}</label>`}).join('')};
@@ -124,7 +134,7 @@ function exam(){
 <div class="w exam"><section><div class="row" style="justify-content:space-between"><strong>Câu ${r.i+1}/${r.items.length}</strong>${need(q)}</div>
 <p class="q">${esc(q.q)}</p><div id="os">${opts(x,x.shown,x.shown,'o')}</div>
 <p class="mut" id="sel" aria-live="polite" ${m<2||x.shown?'hidden':''}></p>
-${x.shown?`<div class="ex"><strong>${good(x)?'Chính xác.':'Chưa đúng.'}</strong> ${esc(q.e)}<br><small class="mut">${esc(TOPICS[q.t])}</small></div>`:''}
+${x.shown?`<div class="ex"><strong>${good(x)?'Chính xác.':'Chưa đúng.'}</strong> ${esc(q.e)}<br><small class="mut">${esc(TOPICS[q.t])}, mức ${LV[q.l].toLowerCase()}</small></div>`:''}
 <div class="row" style="margin-top:18px"><button id="pv" ${r.i?'':'disabled'}>Câu trước</button>${thi?`<button id="fl" aria-pressed="${x.flag}">${x.flag?'Bỏ đánh dấu':'Đánh dấu xem lại'}</button>`:''}
 ${!thi&&!x.shown?'<button class="p" id="ck">Xem đáp án</button>':`<button class="p" id="nx" ${r.i<r.items.length-1?'':'disabled'}>Câu sau</button>`}</div></section>
 <aside><strong id="dn2"></strong><div class="pal">${r.items.map((y,k)=>`<button data-k="${k}" aria-label="Câu ${k+1}"></button>`).join('')}</div><small class="mut">${thi?'Ô đen: đã trả lời. Chấm cam: đánh dấu xem lại.':'Xanh: đúng. Đỏ: sai.'}</small></aside></div>`;
@@ -153,14 +163,14 @@ function finish(auto){
   if(r.mode==='thi')S.hist.push({d:Date.now(),s,n:its.length,t});
   save();last={its,t,s,auto:auto===true,mode:r.mode};result('sai');scrollTo(0,0);
 }
-const review=(x,k)=>{const q=byId[x.id];return `<div class="item"><div class="row" style="justify-content:space-between"><strong>Câu ${k+1}${x.sel.length?'':' (bỏ trống)'}</strong>${need(q)}</div><p class="q" style="font-size:18px">${esc(q.q)}</p>${opts(x,true,true,'v'+k+'_')}<div class="ex">${esc(q.e)}<br><small class="mut">${esc(TOPICS[q.t])}</small></div></div>`};
+const review=(x,k)=>{const q=byId[x.id];return `<div class="item"><div class="row" style="justify-content:space-between"><strong>Câu ${k+1}${x.sel.length?'':' (bỏ trống)'}</strong>${need(q)}</div><p class="q" style="font-size:18px">${esc(q.q)}</p>${opts(x,true,true,'v'+k+'_')}<div class="ex">${esc(q.e)}<br><small class="mut">${esc(TOPICS[q.t])}, mức ${LV[q.l].toLowerCase()}</small></div></div>`};
 function result(f){
   const {its,t,s,auto,mode}=last,n=its.length,L=its.map((x,k)=>[x,k]).filter(([x])=>f==='all'||!good(x));
   app.innerHTML=`<section class="hero"><div class="w"><div><h1>${auto?'Hết giờ, bài đã được nộp':mode==='thi'?'Kết quả thi thử':'Kết quả luyện tập'}</h1><div class="num">${s}/${n}</div></div>
 <div><p>Đúng ${Math.round(s/n*100)}%, thời gian ${mmss(t)}.</p><div class="row" style="margin-top:18px"><button class="p" id="again">Thi đề mới</button><button id="hm">Trang chủ</button></div></div></div></section>
 <div class="w two"><section><h2>${f==='all'?'Tất cả câu':`Câu sai (${n-s})`}</h2><div class="row" style="margin:14px 0"><button id="f1" ${f==='sai'?'class="p"':''}>Câu sai</button><button id="f2" ${f==='all'?'class="p"':''}>Tất cả</button></div>${L.map(([x,k])=>review(x,k)).join('')||'<p>Không sai câu nào.</p>'}</section>
 <section><h2>Theo chủ đề</h2><div style="margin-top:12px">${TOPICS.map((tp,i)=>{const a=its.filter(x=>byId[x.id].t===i),o=a.filter(good).length;return a.length?[o/a.length,`<div class="top" style="cursor:default;grid-template-columns:0 minmax(0,1fr) auto"><span></span><span>${esc(tp)}</span><strong>${o}/${a.length}</strong><span class="bar"><i style="width:${o/a.length*100}%"></i></span></div>`]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}</div></section></div>`;
-  $('#again').onclick=()=>start('thi',draw(BANK,N,S.fresh));$('#hm').onclick=()=>{home();scrollTo(0,0)};
+  $('#again').onclick=()=>start('thi',paper());$('#hm').onclick=()=>{home();scrollTo(0,0)};
   $('#f1').onclick=()=>result('sai');$('#f2').onclick=()=>result('all');
 }
 function bank(){
