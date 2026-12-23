@@ -23,7 +23,7 @@ input[type=radio],input[type=checkbox]{accent-color:light-dark(#0a0a0a,#b8f5d0);
 .hero{background:var(--mint);color:#0a0a0a}
 .hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;padding-block:44px}
 .hero h1{font-size:clamp(30px,4.4vw,46px);margin-bottom:14px}
-.hero .nums{display:flex;gap:32px}.hero .num{font-size:clamp(68px,11vw,128px);font-weight:700;letter-spacing:-.04em}
+.hero .nums{display:flex;gap:32px;flex-wrap:wrap}.hero .num{font-size:clamp(68px,11vw,128px);font-weight:700;letter-spacing:-.04em}
 .hero button{border-color:#0a0a0a;color:#0a0a0a}.hero button.p{background:#0a0a0a;color:#fff}
 .hero label{display:flex;gap:10px;margin:12px 0 0}.lv{margin-top:18px}.hero input{accent-color:#0a0a0a}
 .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;padding-block:40px}
@@ -37,12 +37,12 @@ input[type=radio],input[type=checkbox]{accent-color:light-dark(#0a0a0a,#b8f5d0);
 .head button{border-color:#0a0a0a;color:#0a0a0a}.head .big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
 .exam{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;padding-block:28px 60px}
 .q{font:500 clamp(19px,2.3vw,23px)/1.4 Inter,system-ui,sans-serif;margin:10px 0 18px;overflow-wrap:anywhere}
-.need{display:inline-block;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px;font-weight:600;font-size:15px}
+.need{display:inline-block;flex:none;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px;font-weight:600;font-size:15px}
 .need.one{background:var(--soft);color:var(--ink)}
 .o{display:flex;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-radius:6px;margin-bottom:10px;cursor:pointer;overflow-wrap:anywhere}
 .o:hover{border-color:var(--ink)}.o:has(input:checked){border-color:var(--ink);background:var(--soft)}
 .o.ok{background:var(--ok)!important;border-color:var(--okl)}.o.no{background:var(--no)!important;border-color:var(--nol)}
-.o b{margin-left:auto;font-size:14px;white-space:nowrap}.o.ok b{color:var(--okl)}.o.no b{color:var(--nol)}
+.o span{flex:1 1 0;overflow-wrap:anywhere}.o b{margin-left:auto;font-size:14px;flex:none;max-width:84px;text-align:right}.o.ok b{color:var(--okl)}.o.no b{color:var(--nol)}
 .ex{background:var(--soft);padding:14px 16px;border-radius:6px;margin:4px 0 16px}
 .pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}
 .pal button{min-height:44px;padding:0;border:1.5px solid var(--line);font-weight:500;font-size:15px;position:relative}
@@ -76,6 +76,8 @@ let S={st:{},hist:[],run:null,fresh:true,lv:'intern',ck:{},er:null};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(S.run&&S.run.items.some(x=>!byId[x.id]))S.run=null;
 if(S.er&&S.er.ids.some(i=>!eId[i]))S.er=null;
+if(S.run&&S.run.es&&S.run.es.some(i=>!eId[i]))S.run=null;
+if(S.lr&&(S.lr.its.some(x=>!byId[x.id])||S.lr.es.some(i=>!eId[i])))S.lr=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const good=x=>{const a=byId[x.id].a;return x.sel.length===a.length&&a.every(i=>x.sel.includes(i))};
@@ -99,8 +101,8 @@ function paper(){
   const n=[0,Math.round(N*m[1]),Math.round(N*m[2])];n[3]=N-n[1]-n[2];
   return shuf([1,2,3].flatMap(l=>draw(BANK.filter(q=>q.l===l),n[l],S.fresh)));
 }
-function start(mode,qs,sec){
-  S.run={mode,sec,i:0,t0:Date.now(),end:mode==='thi'?Date.now()+MIN*6e4:0,items:qs.map(q=>({id:q.id,ord:shuf(q.o.map((_,i)=>i)),sel:[],flag:false,shown:false}))};
+function start(mode,qs,sec,ex){
+  S.run={mode,sec,...(ex?{es:ex.es,w:ex.w,dr:{}}:{}),i:0,t0:Date.now(),end:mode==='thi'?Date.now()+(ex?ex.min:MIN)*6e4:0,items:qs.map(q=>({id:q.id,ord:shuf(q.o.map((_,i)=>i)),sel:[],flag:false,shown:false}))};
   save();exam();scrollTo(0,0);
 }
 function ask(t,m,y,f){$('#dt').textContent=t;$('#dm').textContent=m;$('#dy').textContent=y;$('#dy').onclick=()=>{$('#dlg').close();f()};$('#dlg').showModal()}
@@ -114,7 +116,7 @@ function home(){
 <div class="lv"><label><input type="radio" name="lv" id="lv1" value="intern" ${S.lv==='mix'?'':'checked'}><span><strong>Mức intern</strong>: chủ yếu câu cơ bản</span></label><label><input type="radio" name="lv" id="lv2" value="mix" ${S.lv==='mix'?'checked':''}><span><strong>Tổng hợp</strong>: nhiều câu khó hơn</span></label></div>
 <label><input type="checkbox" id="fresh" ${S.fresh?'checked':''}><span>Ưu tiên câu chưa làm</span></label>
 <div class="row" style="margin-top:20px"><button class="p" id="go">Bắt đầu thi thử</button>${r?`<button id="res">Làm tiếp bài ${r.mode==='thi'?'thi':'luyện'} dở</button>`:''}</div></div></div></section>
-<section class="ckb" ${CKE.length?'':'hidden'}><div class="w"><div><h2>Ôn thi cuối kì An ninh mạng</h2><p>${CKE.length} câu tự luận có đáp án gợi ý và ${CKALL.length} câu trắc nghiệm, xếp theo 12 bài giảng của thầy Bùi Trọng Tùng.</p></div><button id="ck">Mở mục ôn cuối kì</button></div></section>
+<section class="ckb" ${CKE.length?'':'hidden'}><div class="w"><div><h2>Ôn thi cuối kì An ninh mạng</h2><p>Đề thi thử gồm trắc nghiệm và tự luận. ${CKALL.length} câu trắc nghiệm và ${CKE.length} câu tự luận có đáp án gợi ý, xếp theo 12 bài giảng của thầy Bùi Trọng Tùng.</p></div><button id="ck">Mở mục ôn cuối kì</button></div></section>
 <div class="w two"><section><h2>Tiến độ theo chủ đề</h2><p class="mut" style="margin:8px 0 12px">Đã làm ${seen}/${BANK.length} câu. Tích chủ đề muốn luyện.</p>
 <div>${TOPICS.map((t,i)=>{const a=BANK.filter(q=>q.t===i),d=a.filter(q=>q.id in S.st),ok=d.filter(q=>S.st[q.id]===1).length;
 return `<label class="top"><input type="checkbox" class="tp" id="tp${i}" value="${i}"><span>${esc(t)}</span><small class="mut">${d.length?`đúng ${ok}/${d.length}`:`${a.length} câu`}</small><span class="bar"><i style="width:${ok/a.length*100}%"></i></span></label>`}).join('')}</div></section>
@@ -135,12 +137,33 @@ ${S.hist.length?`<div class="sec stack"><h2>Các lần thi</h2>${S.hist.slice(-6
   $('#wrong').onclick=()=>guard(()=>start('luyen',shuf(wrongIds().map(i=>byId[i]))));
   $('#bank').onclick=()=>{bank();scrollTo(0,0)};
   $('#ck').onclick=()=>{ck();scrollTo(0,0)};
-  if($('#clr'))$('#clr').onclick=()=>ask('Xóa toàn bộ tiến độ?','Lịch sử thi, câu sai và cả tiến độ ôn cuối kì sẽ mất, không lấy lại được.','Xóa',()=>{S={st:{},hist:[],run:null,fresh:true,lv:S.lv,ck:{},er:null};save();home()});
+  if($('#clr'))$('#clr').onclick=()=>ask('Xóa toàn bộ tiến độ?','Lịch sử thi, câu sai và cả tiến độ ôn cuối kì sẽ mất, không lấy lại được.','Xóa',()=>{S={st:{},hist:[],run:null,fresh:true,lv:S.lv,ck:{},er:null,lr:null};save();home()});
 }
 const opts=(x,show,dis,pre)=>{const q=byId[x.id],m=q.a.length>1;return x.ord.map((o,k)=>{const c=x.sel.includes(o),a=q.a.includes(o),cl=show?(a?'ok':c?'no':''):'';
   return `<label class="o ${cl}"><input type="${m?'checkbox':'radio'}" name="${pre}" id="${pre}${k}" value="${o}" ${c?'checked':''} ${dis?'disabled':''}><span>${esc(q.o[o])}</span>${show&&(a||c)?`<b>${a?(c?'Đúng':'Đáp án đúng'):'Bạn chọn sai'}</b>`:''}</label>`}).join('')};
 
+// Bảng số câu và nộp bài dùng chung cho phần trắc nghiệm và tự luận của đề cuối kì
+const palHtml=r=>`<div class="pal">${r.items.map((y,k)=>`<button data-k="${k}" aria-label="Câu ${k+1}"></button>`).join('')}${(r.es||[]).map((y,j)=>`<button data-k="${r.items.length+j}" aria-label="Tự luận ${j+1}"></button>`).join('')}</div>`;
+function palFill(r){document.querySelectorAll('.pal button').forEach((b,k)=>{const y=r.items[k],j=k-r.items.length;
+  b.textContent=y?k+1:'TL'+(j+1);b.className=[y?(y.shown?(good(y)?'g':'r'):y.sel.length?'d':''):(r.dr[r.es[j]]||'').trim()?'d':'',y&&y.flag?'f':'',k===r.i?'c':''].join(' ')})}
+function askSubmit(r){const l=r.items.filter(y=>!y.sel.length).length,p=r.items.filter(y=>y.sel.length&&y.sel.length!==byId[y.id].a.length).length;
+  ask('Nộp bài?',[l?`Còn ${l} câu trắc nghiệm chưa trả lời.`:'Bạn đã trả lời hết trắc nghiệm.',p?`${p} câu chọn chưa đúng số đáp án yêu cầu.`:'',r.es?'Phần tự luận bạn sẽ tự chấm theo đáp án gợi ý.':''].join(' '),'Nộp bài',finish)}
+const examTo=(r,k)=>{r.i=k;save();exam();const y=$('.exam').getBoundingClientRect().top+scrollY-70;if(scrollY>y)scrollTo(0,y)};
+function examEssay(){
+  const r=S.run,j=r.i-r.items.length,id=r.es[j],e=eId[id];
+  app.innerHTML=`<div class="head"><div class="w"><span class="big" id="tm" role="timer"></span><span class="row"><button id="out">Thoát</button><button class="p" id="sub" style="background:#0a0a0a;color:#fff">Nộp bài</button></span></div></div>
+<div class="w exam"><section><div class="row" style="justify-content:space-between"><strong>Tự luận ${j+1}/${r.es.length}</strong><span class="need one">${dec((1-r.w)*10/r.es.length)} điểm</span></div>
+<p class="q">${esc(e.q)}</p><label for="dr"><small class="mut">Gõ câu trả lời, hoặc viết ra giấy rồi tự chấm sau khi nộp</small></label><textarea id="dr" style="min-height:260px">${esc(r.dr[id]||'')}</textarea>
+<div class="row" style="margin-top:18px"><button id="pv">Câu trước</button><button class="p" id="nx" ${j<r.es.length-1?'':'disabled'}>Câu sau</button></div></section>
+<aside><strong>${r.items.length} trắc nghiệm, ${r.es.length} tự luận</strong>${palHtml(r)}<small class="mut">Ô đen: đã trả lời. TL: câu tự luận.</small></aside></div>`;
+  palFill(r);tick();
+  $('#dr').oninput=x=>{r.dr[id]=x.target.value;save();palFill(r)};
+  $('#pv').onclick=()=>examTo(r,r.i-1);$('#nx').onclick=()=>examTo(r,r.i+1);
+  $('.pal').onclick=x=>{const b=x.target.closest('button');if(b)examTo(r,+b.dataset.k)};
+  $('#out').onclick=()=>{ck();scrollTo(0,0)};$('#sub').onclick=()=>askSubmit(r);
+}
 function exam(){
+  if(S.run.es&&S.run.i>=S.run.items.length)return examEssay();
   const r=S.run,x=r.items[r.i],q=byId[x.id],thi=r.mode==='thi',m=q.a.length;
   app.innerHTML=`<div class="head"><div class="w"><span class="big" id="tm" role="timer">${thi?'':'Luyện tập'}</span><span class="row"><button id="out">Thoát</button><button class="p" id="sub" style="background:#0a0a0a;color:#fff">${thi?'Nộp bài':'Kết thúc'}</button></span></div></div>
 <div class="w exam"><section><div class="row" style="justify-content:space-between"><strong>Câu ${r.i+1}/${r.items.length}</strong>${need(q)}</div>
@@ -148,21 +171,20 @@ function exam(){
 <p class="mut" id="sel" aria-live="polite" ${m<2||x.shown?'hidden':''}></p>
 ${x.shown?`<div class="ex"><strong>${good(x)?'Chính xác.':'Chưa đúng.'}</strong> ${esc(q.e)}<br><small class="mut">${esc(lab(q))}</small></div>`:''}
 <div class="row" style="margin-top:18px"><button id="pv" ${r.i?'':'disabled'}>Câu trước</button>${thi?`<button id="fl" aria-pressed="${x.flag}">${x.flag?'Bỏ đánh dấu':'Đánh dấu xem lại'}</button>`:''}
-${!thi&&!x.shown?'<button class="p" id="ck">Xem đáp án</button>':`<button class="p" id="nx" ${r.i<r.items.length-1?'':'disabled'}>Câu sau</button>`}</div></section>
-<aside><strong id="dn2"></strong><div class="pal">${r.items.map((y,k)=>`<button data-k="${k}" aria-label="Câu ${k+1}"></button>`).join('')}</div><small class="mut">${thi?'Ô đen: đã trả lời. Chấm cam: đánh dấu xem lại.':'Xanh: đúng. Đỏ: sai.'}</small></aside></div>`;
-  const pal=()=>{document.querySelectorAll('.pal button').forEach((b,k)=>{const y=r.items[k];b.textContent=k+1;b.className=[y.shown?(good(y)?'g':'r'):y.sel.length?'d':'',y.flag?'f':'',k===r.i?'c':''].join(' ')});
+${!thi&&!x.shown?'<button class="p" id="ck">Xem đáp án</button>':`<button class="p" id="nx" ${r.i<r.items.length+(r.es||[]).length-1?'':'disabled'}>Câu sau</button>`}</div></section>
+<aside><strong id="dn2"></strong>${palHtml(r)}<small class="mut">${thi?'Ô đen: đã trả lời. Chấm cam: đánh dấu xem lại.':'Xanh: đúng. Đỏ: sai.'}</small></aside></div>`;
+  const pal=()=>{palFill(r);
     $('#dn2').textContent=thi?`Đã trả lời ${r.items.filter(y=>y.sel.length).length}/${r.items.length}`:`Đã xem ${r.items.filter(y=>y.shown).length}/${r.items.length}`;
     $('#sel').textContent=`Đã chọn ${x.sel.length}/${m}${x.sel.length>m?', bạn đang chọn thừa':''}`;if($('#ck'))$('#ck').disabled=!x.sel.length};
   pal();tick();
-  const to=k=>{r.i=k;save();exam();const y=$('.exam').getBoundingClientRect().top+scrollY-70;if(scrollY>y)scrollTo(0,y)};
+  const to=k=>examTo(r,k);
   $('#os').onchange=()=>{x.sel=[...document.querySelectorAll('#os input:checked')].map(e=>+e.value);save();pal()};
   $('#pv').onclick=()=>to(r.i-1);if($('#nx'))$('#nx').onclick=()=>to(r.i+1);
   if($('#fl'))$('#fl').onclick=()=>{x.flag=!x.flag;save();exam();$('#fl').focus()};
   if($('#ck'))$('#ck').onclick=()=>{x.shown=true;S.st[x.id]=good(x)?1:0;save();exam();$('#nx').focus()};
   $('.pal').onclick=e=>{const b=e.target.closest('button');if(b)to(+b.dataset.k)};
   $('#out').onclick=()=>{r.sec?ck():home();scrollTo(0,0)};
-  $('#sub').onclick=()=>{if(!thi)return finish();const l=r.items.filter(y=>!y.sel.length).length,p=r.items.filter(y=>y.sel.length&&y.sel.length!==byId[y.id].a.length).length;
-    ask('Nộp bài?',[l?`Còn ${l} câu chưa trả lời.`:'Bạn đã trả lời hết các câu.',p?`${p} câu chọn chưa đúng số đáp án yêu cầu.`:''].join(' '),'Nộp bài',finish)};
+  $('#sub').onclick=()=>thi?askSubmit(r):finish();
 }
 function tick(){const r=S.run,e=$('#tm');if(!r||r.mode!=='thi')return;const s=Math.max(0,Math.ceil((r.end-Date.now())/1000));if(e)e.textContent=mmss(s);if(!s)finish(true)}
 setInterval(()=>{tick();etick()},500);
@@ -172,17 +194,22 @@ function finish(auto){
   if(!its.length){save();return r.sec?ck():home()}
   its.forEach(x=>S.st[x.id]=good(x)?1:0);
   const t=Math.round((Math.min(Date.now(),r.end||Infinity)-r.t0)/1000),s=its.filter(good).length;
-  if(r.mode==='thi')S.hist.push({d:Date.now(),s,n:its.length,t});
-  save();last={its,t,s,auto:auto===true,mode:r.mode,sec:r.sec};result('sai');scrollTo(0,0);
+  if(r.mode==='thi'&&!r.sec)S.hist.push({d:Date.now(),s,n:its.length,t});
+  save();last={its,t,s,auto:auto===true,mode:r.mode,sec:r.sec};if(r.es){Object.assign(last,{es:r.es,w:r.w,dr:r.dr,tk:{}});S.lr=last}save();result('sai');scrollTo(0,0);
 }
+const dec=v=>v.toFixed(2).replace(/\.?0+$/,'').replace('.',',');
+// Điểm đề cuối kì: trắc nghiệm theo tỉ trọng w, phần còn lại là tự luận tự chấm theo số ý
+const marks=l=>{const a=l.s/l.its.length*l.w*10,b=l.es.reduce((c,i)=>c+(l.tk[i]||[]).length/eId[i].p.length,0)/l.es.length*(1-l.w)*10;return [a,b]};
 const review=(x,k)=>{const q=byId[x.id];return `<div class="item"><div class="row" style="justify-content:space-between"><strong>Câu ${k+1}${x.sel.length?'':' (bỏ trống)'}</strong>${need(q)}</div><p class="q" style="font-size:18px">${esc(q.q)}</p>${opts(x,true,true,'v'+k+'_')}<div class="ex">${esc(q.e)}<br><small class="mut">${esc(lab(q))}</small></div></div>`};
 function result(f){
-  const {its,t,s,auto,mode,sec}=last,n=its.length,L=its.map((x,k)=>[x,k]).filter(([x])=>f==='all'||!good(x));
-  app.innerHTML=`<section class="hero"><div class="w"><div><h1>${auto?'Hết giờ, bài đã được nộp':mode==='thi'?'Kết quả thi thử':'Kết quả luyện tập'}</h1><div class="num">${s}/${n}</div></div>
-<div><p>Đúng ${Math.round(s/n*100)}%, thời gian ${mmss(t)}.</p><div class="row" style="margin-top:18px"><button class="p" id="again">${sec?'Về mục cuối kì':'Thi đề mới'}</button><button id="hm">Trang chủ</button></div></div></div></section>
-<div class="w two"><section><h2>${f==='all'?'Tất cả câu':`Câu sai (${n-s})`}</h2><div class="row" style="margin:14px 0"><button id="f1" ${f==='sai'?'class="p"':''}>Câu sai</button><button id="f2" ${f==='all'?'class="p"':''}>Tất cả</button></div>${L.map(([x,k])=>review(x,k)).join('')||'<p>Không sai câu nào.</p>'}</section>
+  const {its,t,s,auto,mode,sec,es}=last,n=its.length,L=its.map((x,k)=>[x,k]).filter(([x])=>f==='all'||!good(x));
+  app.innerHTML=`<section class="hero"><div class="w"><div><h1>${auto?'Hết giờ, bài đã được nộp':mode==='thi'?'Kết quả thi thử':'Kết quả luyện tập'}</h1><div class="num" id="tot">${es?'':`${s}/${n}`}</div></div>
+<div><p>${es?'<span id="brk"></span><br>':''}Đúng ${es?`${s}/${n} câu trắc nghiệm, `:''}${Math.round(s/n*100)}%, thời gian ${mmss(t)}.</p><div class="row" style="margin-top:18px"><button class="p" id="again">${sec?'Về mục cuối kì':'Thi đề mới'}</button><button id="hm">Trang chủ</button></div></div></div></section>
+<div class="w two"><section>${es?`<h2>Tự luận: đối chiếu và tự chấm</h2><p class="mut" style="margin-top:8px">Tích các ý bạn đã nêu được, điểm tổng sẽ cập nhật.</p>${es.map((id,j)=>{const e=eId[id],k=last.tk[id]||[];return `<div class="item"><strong>Tự luận ${j+1}</strong><p class="q" style="font-size:18px">${esc(e.q)}</p>${(last.dr[id]||'').trim()?`<div class="ex" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(last.dr[id])}</div>`:''}${e.p.map((p,m)=>`<label class="pt"><input type="checkbox" class="kq" id="kq${j}-${m}" data-i="${id}" value="${m}" ${k.includes(m)?'checked':''}><span>${esc(p)}</span></label>`).join('')}${e.n?`<p class="mut" style="margin-top:10px">${esc(e.n)}</p>`:''}</div>`}).join('')}<div style="height:34px"></div>`:''}<h2>${f==='all'?'Tất cả câu':`Câu sai (${n-s})`}</h2><div class="row" style="margin:14px 0"><button id="f1" ${f==='sai'?'class="p"':''}>Câu sai</button><button id="f2" ${f==='all'?'class="p"':''}>Tất cả</button></div>${L.map(([x,k])=>review(x,k)).join('')||'<p>Không sai câu nào.</p>'}</section>
 <section><h2>${sec?'Theo bài giảng':'Theo chủ đề'}</h2><div style="margin-top:12px">${(sec?LEC:TOPICS).map((tp,i)=>{const a=its.filter(x=>sec?bai(x.id)===i+1:byId[x.id].t===i),o=a.filter(good).length;return a.length?[o/a.length,`<div class="top" style="cursor:default;grid-template-columns:0 minmax(0,1fr) auto"><span></span><span>${esc(tp)}</span><strong>${o}/${a.length}</strong><span class="bar"><i style="width:${o/a.length*100}%"></i></span></div>`]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}</div></section></div>`;
   $('#again').onclick=()=>{if(sec){ck();scrollTo(0,0)}else start('thi',paper())};$('#hm').onclick=()=>{home();scrollTo(0,0)};
+  if(es){const up=()=>{const [a,b]=marks(last);$('#tot').textContent=dec(a+b)+'/10';$('#brk').textContent=`Trắc nghiệm ${dec(a)}/${dec(last.w*10)} điểm, tự luận ${dec(b)}/${dec((1-last.w)*10)} điểm (tự chấm).`};up();
+    document.querySelectorAll('.kq').forEach(x=>x.onchange=()=>{const a=last.tk[x.dataset.i]||(last.tk[x.dataset.i]=[]),v=+x.value,k=a.indexOf(v);k<0?a.push(v):a.splice(k,1);S.lr=last;save();up()})}
   $('#f1').onclick=()=>result('sai');$('#f2').onclick=()=>result('all');
 }
 function bank(){
@@ -199,29 +226,37 @@ addEventListener('keydown',e=>{if(!S.run||!$('#os')||$('#dlg').open||e.ctrlKey||
 // ---- Ôn thi cuối kì An ninh mạng ----
 function ck(){
   const r=S.run&&S.run.sec?S.run:null,e=S.er,thuoc=CKE.filter(x=>S.ck[x.id]===2).length,sai=CKALL.filter(i=>S.st[i]===0);
-  app.innerHTML=`<section class="hero"><div class="w"><div><h1>Ôn thi cuối kì An ninh mạng</h1><div class="nums"><div><div class="num">${thuoc}/${CKE.length}</div>câu tự luận đã thuộc</div></div></div>
-<div><p>Slide bài 1 ghi cuối kỳ chiếm 60% và là thi viết, nên hãy ôn tự luận trước, rồi dùng trắc nghiệm để kiểm tra kiến thức từng bài.</p>
-<div class="row" style="margin-top:20px">${e?`<button class="p" id="ere">${e.end?(e.done?'Xem lại đề tự luận':'Làm tiếp đề tự luận'):'Ôn tiếp tự luận'}</button>`:''}${r?'<button id="res">Làm tiếp trắc nghiệm</button>':''}<button id="hm">Trang chủ</button></div></div></div></section>
+  app.innerHTML=`<section class="hero"><div class="w"><div><h1>Ôn thi cuối kì An ninh mạng</h1><div class="nums"><div><div class="num" style="font-size:clamp(38px,5.4vw,66px)">${CKALL.filter(i=>S.st[i]===1).length}/${CKALL.length}</div>trắc nghiệm đã đúng</div><div><div class="num" style="font-size:clamp(38px,5.4vw,66px)">${thuoc}/${CKE.length}</div>tự luận đã thuộc</div></div></div>
+<div><p>Đề gồm khoảng 70–80% trắc nghiệm và 20–30% tự luận. Luyện trắc nghiệm theo bài, học ý chính các câu tự luận, rồi làm đề thi thử.</p>
+<div class="row" style="margin-top:20px">${e?`<button class="p" id="ere">${e.end?(e.done?'Xem lại đề tự luận':'Làm tiếp đề tự luận'):'Ôn tiếp tự luận'}</button>`:''}${r?`<button id="res">${r.es?'Làm tiếp đề thi thử':'Làm tiếp trắc nghiệm'}</button>`:''}${S.lr?'<button id="lr">Xem lại đề vừa thi</button>':''}<button id="hm">Trang chủ</button></div></div></div></section>
 <div class="w two"><section><h2>12 bài giảng</h2><p class="mut" style="margin:8px 0 12px">Tích bài muốn ôn. Không tích bài nào nghĩa là ôn tất cả.</p>
 ${LEC.map((t,i)=>{const a=CKE.filter(x=>x.b===i+1),k=a.filter(x=>S.ck[x.id]===2).length,m=CKALL.filter(x=>bai(x)===i+1),d=m.filter(x=>S.st[x]===1).length;
 return `<label class="top"><input type="checkbox" class="bp" id="bp${i+1}" value="${i+1}"><span>Bài ${i+1}. ${esc(t)}</span><small class="mut"></small><span class="bar"><i style="width:${(k+d)/(a.length+m.length)*100}%"></i></span><small class="mut" style="grid-column:2/4">Tự luận thuộc ${k}/${a.length}, trắc nghiệm đúng ${d}/${m.length}</small></label>`}).join('')}</section>
-<section class="stack"><h2>Tự luận</h2><p class="mut">Tự trả lời trước, sau đó mở đáp án và tích các ý đã nêu được.</p>
+<section class="stack"><h2>Đề thi thử cuối kì</h2><p class="mut">Trắc nghiệm rải đều các bài, kèm câu tự luận. Chấm theo thang 10. Hãy chỉnh cho khớp đề của lớp bạn.</p>
+<label>Số câu trắc nghiệm<select id="xn"><option>30</option><option selected>40</option><option>50</option><option>60</option></select></label>
+<label>Số câu tự luận<select id="xe"><option value="1" selected>1 câu</option><option value="2">2 câu</option></select></label>
+<label>Tỉ trọng điểm<select id="xw"><option value="0.7">70% trắc nghiệm, 30% tự luận</option><option value="0.75" selected>75% trắc nghiệm, 25% tự luận</option><option value="0.8">80% trắc nghiệm, 20% tự luận</option></select></label>
+<label>Thời gian<select id="xt"><option value="45">45 phút</option><option value="60" selected>60 phút</option><option value="90">90 phút</option><option value="120">120 phút</option></select></label>
+<button class="p" id="xg">Bắt đầu thi thử</button>
+<div class="sec stack"><h2>Trắc nghiệm</h2><label>Số câu<select id="qn"><option value="20">20 câu</option><option value="40">40 câu</option><option value="999">Tất cả câu của bài đã chọn</option></select></label>
+<div class="row"><button class="p" id="qg">Làm trắc nghiệm</button><button id="qw" ${sai.length?'':'disabled'}>Ôn ${sai.length} câu sai</button></div></div><div class="sec stack"><h2>Tự luận</h2><p class="mut">Tự trả lời trước, sau đó mở đáp án và tích các ý đã nêu được.</p>
 <label>Loại câu<select id="ek"><option value="">Lý thuyết và bài tập</option><option value="LT">Chỉ lý thuyết</option><option value="BT">Chỉ bài tập, tình huống</option></select></label>
 <label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="en" checked><span>Bỏ qua câu đã thuộc</span></label>
 <button class="p" id="eg">Ôn tự luận</button>
-<div class="sec stack"><h2>Đề viết thử</h2><p class="mut">5 câu từ 5 bài khác nhau, viết ra giấy hoặc gõ vào ô nháp, nộp rồi tự chấm. Số câu và thời gian do web đặt, chưa phải cấu trúc đề thật.</p>
-<label>Thời gian<select id="et"><option value="60">60 phút</option><option value="90" selected>90 phút</option><option value="120">120 phút</option></select></label><button class="p" id="ed">Tạo đề viết</button></div>
-<div class="sec stack"><h2>Trắc nghiệm</h2><label>Số câu<select id="qn"><option value="20">20 câu</option><option value="40">40 câu</option><option value="999">Tất cả câu của bài đã chọn</option></select></label>
-<div class="row"><button class="p" id="qg">Làm trắc nghiệm</button><button id="qw" ${sai.length?'':'disabled'}>Ôn ${sai.length} câu sai</button></div></div><p class="mut" id="msg" role="status"></p></section></div>`;
+</div>
+<p class="mut" id="msg" role="status"></p></section></div>`;
   const sel=()=>[...document.querySelectorAll('.bp:checked')].map(x=>+x.value),inb=b=>{const s=sel();return !s.length||s.includes(b)};
-  const g=f=>S.run?ask('Bỏ bài trắc nghiệm đang làm dở?','Bài làm dở sẽ không được chấm.','Bỏ và làm bài mới',f):f();
+  const g=f=>S.run?ask('Bỏ bài đang làm dở?','Bài làm dở sẽ không được chấm.','Bỏ và làm bài mới',f):f();
   const ge=f=>S.er&&S.er.end&&!S.er.done?ask('Bỏ đề viết đang làm dở?','Bài nháp của đề này sẽ mất.','Bỏ và tiếp tục',f):f();
   $('#hm').onclick=()=>{home();scrollTo(0,0)};if(e)$('#ere').onclick=()=>{essay();scrollTo(0,0)};if(r)$('#res').onclick=()=>{exam();scrollTo(0,0)};
   $('#eg').onclick=()=>{const k=$('#ek').value,a=CKE.filter(x=>inb(x.b)&&(!k||x.k===k)&&(!$('#en').checked||S.ck[x.id]!==2));if(!a.length){$('#msg').textContent='Không còn câu tự luận nào phù hợp. Bỏ tích "Bỏ qua câu đã thuộc" để ôn lại.';return}
     ge(()=>estart(a.map(x=>x.id),0))};
-  $('#ed').onclick=()=>{const s=sel(),bs=shuf(s.length?s:LEC.map((_,i)=>i+1)),used=[];
-    for(let j=0;used.length<5&&j<40;j++){const b=bs[j%bs.length],c=shuf(CKE.filter(x=>x.b===b&&!used.includes(x.id)));const w=used.length<2?c.find(x=>x.k==='BT')||c[0]:c[0];if(w)used.push(w.id)}
-    const m=+$('#et').value;ge(()=>estart(used,m))};
+  $('#xg').onclick=()=>{const s=sel(),bs=shuf(s.length?s:LEC.map((_,i)=>i+1)),n=+$('#xn').value;
+    const pool=bs.map(b=>shuf(CKALL.filter(i=>bai(i)===b)).sort((x,y)=>(x in S.st)-(y in S.st))),a=[];
+    for(let k=0;a.length<n&&pool.some(p=>p.length);k++){const x=pool[k%pool.length].shift();if(x)a.push(x)}
+    const es=[];(+$('#xe').value===1?[Math.random()<.5?'BT':'LT']:['BT','LT']).forEach((k,j)=>{const free=CKE.filter(x=>bs.includes(x.b)&&!es.includes(x.id)),oth=free.filter(x=>!es.length||bs.length<2||eId[es[0]].b!==x.b),c=shuf(oth.filter(x=>x.k===k))[0]||shuf(oth.length?oth:free)[0];if(c)es.push(c.id)});
+    g(()=>start('thi',shuf(a).map(i=>byId[i]),'ck',{es,w:+$('#xw').value,min:+$('#xt').value}))};
+  if($('#lr'))$('#lr').onclick=()=>{last=S.lr;result('sai');scrollTo(0,0)};
   $('#qg').onclick=()=>{const n=+$('#qn').value,a=shuf(CKALL.filter(i=>inb(bai(i)))).sort((x,y)=>(x in S.st)-(y in S.st)).slice(0,n);g(()=>start('luyen',shuf(a).map(i=>byId[i]),'ck'))};
   $('#qw').onclick=()=>g(()=>start('luyen',shuf(sai).map(i=>byId[i]),'ck'));
 }
